@@ -1,12 +1,58 @@
 package nostr
 
 import (
+	"errors"
 	"fmt"
+	"net"
+	"net/http"
 	"net/url"
 	"path"
 	"regexp"
 	"strings"
+	"syscall"
+	"time"
 )
+
+const webhookTimeout = 10 * time.Second
+
+var errNonPublicAddress = errors.New("destination is not a public address")
+
+// non-public ranges not covered by the net.IP helpers used in isPublicIP
+var nonPublicNets = mustParseCIDRs(
+	"0.0.0.0/8",      // "this" network
+	"100.64.0.0/10",  // carrier-grade NAT
+	"192.0.0.0/24",   // IETF protocol assignments
+	"198.18.0.0/15",  // benchmarking
+	"240.0.0.0/4",    // reserved, incl. broadcast
+	"64:ff9b::/96",   // NAT64, can map to internal IPv4 addresses
+	"64:ff9b:1::/48", // local-use NAT64
+	"2001:db8::/32",  // documentation
+)
+
+// publicWebhookClient refuses to connect to non-public IPs, so public domain
+// names that resolve to internal addresses are blocked. Redirects are not
+// followed.
+var publicWebhookClient = &http.Client{
+	Timeout: webhookTimeout,
+	Transport: &http.Transport{
+		Proxy: nil,
+		DialContext: (&net.Dialer{
+			Timeout: webhookTimeout,
+			Control: blockNonPublicAddress,
+		}).DialContext,
+		TLSHandshakeTimeout: webhookTimeout,
+	},
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+}
+
+var trustedWebhookClient = &http.Client{
+	Timeout: webhookTimeout,
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+}
 
 // a public DNS name: dot-separated labels ending in an alphabetic TLD, which
 // rules out IP addresses, localhost and single-label cluster service names
@@ -55,4 +101,55 @@ func (svc *Service) isTrustedWebhookURL(u *url.URL) bool {
 		}
 	}
 	return false
+}
+
+// webhookClient expects a url that passed validateWebhookURL
+func (svc *Service) webhookClient(webhookURL string) *http.Client {
+	u, err := url.Parse(webhookURL)
+	if err == nil && svc.isTrustedWebhookURL(u) {
+		return trustedWebhookClient
+	}
+	return publicWebhookClient
+}
+
+func blockNonPublicAddress(network, address string, _ syscall.RawConn) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return err
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || !isPublicIP(ip) {
+		return fmt.Errorf("%w: %s", errNonPublicAddress, host)
+	}
+	return nil
+}
+
+func isPublicIP(ip net.IP) bool {
+	if ip.IsUnspecified() ||
+		ip.IsLoopback() ||
+		ip.IsPrivate() ||
+		ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() ||
+		ip.IsInterfaceLocalMulticast() ||
+		ip.IsMulticast() {
+		return false
+	}
+	for _, n := range nonPublicNets {
+		if n.Contains(ip) {
+			return false
+		}
+	}
+	return true
+}
+
+func mustParseCIDRs(cidrs ...string) []*net.IPNet {
+	nets := make([]*net.IPNet, 0, len(cidrs))
+	for _, cidr := range cidrs {
+		_, n, err := net.ParseCIDR(cidr)
+		if err != nil {
+			panic(err)
+		}
+		nets = append(nets, n)
+	}
+	return nets
 }

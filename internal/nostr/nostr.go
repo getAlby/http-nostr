@@ -223,11 +223,7 @@ func (svc *Service) postEventToWebhook(event *nostr.Event, webhookUrl string) er
 		return err
 	}
 
-	client := &http.Client{
-		Timeout: 10 * time.Second,
-	}
-
-	resp, err := client.Post(webhookUrl, "application/json", bytes.NewBuffer(eventData))
+	resp, err := svc.webhookClient(webhookUrl).Post(webhookUrl, "application/json", bytes.NewBuffer(eventData))
 	if err != nil {
 		return err
 	}
