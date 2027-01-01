@@ -151,7 +151,7 @@ func (svc *Service) startPersistentSubscription(
 
 		relay, err := svc.getRelayConnection(ctx, subscription.RelayUrl)
 		if err != nil {
-			if errors.Is(err, ErrRelayUnreachable) {
+			if errors.Is(err, ErrRelayUnreachable) || errors.Is(err, ErrInvalidRelayURL) {
 				subscription.Open = false
 				if err := svc.db.Model(&Subscription{}).
 					Where("id = ?", subscription.ID).

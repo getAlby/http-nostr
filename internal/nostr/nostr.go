@@ -107,6 +107,10 @@ func (svc *Service) getRelayConnection(ctx context.Context, relayURL string) (*n
 
 	relayURL = nostr.NormalizeURL(relayURL)
 
+	if err := svc.validateRelayURL(relayURL); err != nil {
+		return nil, err
+	}
+
 	svc.relayMutex.RLock()
 	relay, exists := svc.Relays[relayURL]
 	svc.relayMutex.RUnlock()
@@ -210,6 +214,10 @@ func (svc *Service) isDefaultRelay(relayURL string) bool {
 }
 
 func (svc *Service) postEventToWebhook(event *nostr.Event, webhookUrl string) error {
+	if err := svc.validateWebhookURL(webhookUrl); err != nil {
+		return err
+	}
+
 	eventData, err := json.Marshal(event)
 	if err != nil {
 		return err

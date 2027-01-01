@@ -27,6 +27,8 @@ const (
 )
 
 var ErrRelayUnreachable = errors.New("relay unreachable")
+var ErrInvalidRelayURL = errors.New("invalid relay url")
+var ErrInvalidWebhookURL = errors.New("invalid webhook url")
 
 type PersistentSubscriptionType string
 

@@ -225,6 +225,13 @@ func (svc *Service) NIP47WebhookHandler(c echo.Context) error {
 		})
 	}
 
+	if err := svc.validateWebhookURL(requestData.WebhookUrl); err != nil {
+		return c.JSON(http.StatusBadRequest, ErrorResponse{
+			Message: "Invalid webhook url",
+			Error:   err.Error(),
+		})
+	}
+
 	if svc.db.Where("nostr_id = ?", requestData.SignedEvent.ID).Find(&RequestEvent{}).RowsAffected != 0 {
 		return c.JSON(http.StatusBadRequest, NIP47Response{
 			State: EVENT_ALREADY_PROCESSED,
@@ -287,6 +294,13 @@ func (svc *Service) SubscriptionHandler(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, ErrorResponse{
 			Message: "Webhook URL is empty",
 			Error:   "no webhook url in request data",
+		})
+	}
+
+	if err := svc.validateWebhookURL(requestData.WebhookUrl); err != nil {
+		return c.JSON(http.StatusBadRequest, ErrorResponse{
+			Message: "Invalid webhook url",
+			Error:   err.Error(),
 		})
 	}
 
@@ -360,6 +374,13 @@ func (svc *Service) NIP47NotificationHandler(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, ErrorResponse{
 			Message: "webhook url is empty",
 			Error:   "no webhook url in request data",
+		})
+	}
+
+	if err := svc.validateWebhookURL(requestData.WebhookUrl); err != nil {
+		return c.JSON(http.StatusBadRequest, ErrorResponse{
+			Message: "Invalid webhook url",
+			Error:   err.Error(),
 		})
 	}
 

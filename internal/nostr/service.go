@@ -24,17 +24,20 @@ import (
 )
 
 type Config struct {
-	SentryDSN                string   `envconfig:"SENTRY_DSN"`
-	DatadogAgentUrl          string   `envconfig:"DATADOG_AGENT_URL"`
-	DefaultRelayURLs         []string `envconfig:"DEFAULT_RELAY_URLS" default:"wss://relay.getalby.com,wss://relay2.getalby.com,wss://relay.getalby.com/v1,wss://relay2.getalby.com/v1"`
-	MaxRelayConnectionErrors int      `envconfig:"MAX_RELAY_CONNECTION_ERRORS" default:"200"`
-	DatabaseUri              string   `envconfig:"DATABASE_URI" default:"http-nostr.db"`
-	DatabaseMaxConns         int      `envconfig:"DATABASE_MAX_CONNS" default:"10"`
-	DatabaseMaxIdleConns     int      `envconfig:"DATABASE_MAX_IDLE_CONNS" default:"5"`
-	DatabaseConnMaxLifetime  int      `envconfig:"DATABASE_CONN_MAX_LIFETIME" default:"1800"` // 30 minutes
-	EncryptionKey            string   `envconfig:"ENCRYPTION_KEY"`
-	LogLevel                 int      `envconfig:"LOG_LEVEL" default:"4"`
-	Port                     int      `envconfig:"PORT" default:"8081"`
+	SentryDSN                 string   `envconfig:"SENTRY_DSN"`
+	DatadogAgentUrl           string   `envconfig:"DATADOG_AGENT_URL"`
+	DefaultRelayURLs          []string `envconfig:"DEFAULT_RELAY_URLS" default:"wss://relay.getalby.com,wss://relay2.getalby.com,wss://relay.getalby.com/v1,wss://relay2.getalby.com/v1"`
+	MaxRelayConnectionErrors  int      `envconfig:"MAX_RELAY_CONNECTION_ERRORS" default:"200"`
+	AllowedRelayHosts         []string `envconfig:"ALLOWED_RELAY_HOSTS" default:"relay.getalby.com,relay2.getalby.com,relay.getalbypro.com,relay.coinos.io,relay-nwc.rizful.com"`
+	AllowAnyRelay             bool     `envconfig:"ALLOW_ANY_RELAY" default:"false"` // only for local development
+	TrustedWebhookURLPrefixes []string `envconfig:"TRUSTED_WEBHOOK_URL_PREFIXES" default:"http://alby-mainnet-getalbycom/api/nwcs/webhook/"`
+	DatabaseUri               string   `envconfig:"DATABASE_URI" default:"http-nostr.db"`
+	DatabaseMaxConns          int      `envconfig:"DATABASE_MAX_CONNS" default:"10"`
+	DatabaseMaxIdleConns      int      `envconfig:"DATABASE_MAX_IDLE_CONNS" default:"5"`
+	DatabaseConnMaxLifetime   int      `envconfig:"DATABASE_CONN_MAX_LIFETIME" default:"1800"` // 30 minutes
+	EncryptionKey             string   `envconfig:"ENCRYPTION_KEY"`
+	LogLevel                  int      `envconfig:"LOG_LEVEL" default:"4"`
+	Port                      int      `envconfig:"PORT" default:"8081"`
 }
 
 type Service struct {

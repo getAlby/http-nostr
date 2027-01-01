@@ -25,6 +25,7 @@ func newTestService(ctx context.Context) *Service {
 		Cfg: &Config{
 			DefaultRelayURLs:         []string{testDefaultRelay},
 			MaxRelayConnectionErrors: 3,
+			AllowAnyRelay:            true, // testUnreachableRelay is not an allowlisted relay
 			EncryptionKey:            "0123456789abcdef0123456789abcdef",
 		},
 		Ctx:            ctx,
